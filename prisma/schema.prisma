@@ -34,6 +34,7 @@ model ApiDocument {
   endpoints      ApiEndpoint[]
   schemas        ApiSchema[]
 
+  @@unique([id, serviceId])
   @@index([serviceId, importedAt])
   @@index([contentHash])
 }
@@ -43,7 +44,8 @@ model ApiEndpoint {
   serviceId       String
   documentId      String
   method          String
-  path            String
+  path            String           @db.Text
+  pathHash        String           @db.Char(64)
   operationId     String?
   summary         String?          @db.Text
   description     String?          @db.Text
@@ -51,14 +53,14 @@ model ApiEndpoint {
   deprecated      Boolean          @default(false)
   securitySummary String?          @db.Text
   service         ApiService       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  document        ApiDocument      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document        ApiDocument      @relation(fields: [documentId, serviceId], references: [id, serviceId], onDelete: Cascade)
   parameters      ApiParameter[]
   requestBodies   ApiRequestBody[]
   responses       ApiResponse[]
 
-  @@unique([documentId, method, path])
+  @@unique([documentId, method, pathHash])
   @@index([serviceId, method])
-  @@index([serviceId, path])
+  @@index([serviceId, pathHash])
 }
 
 model ApiParameter {
@@ -111,7 +113,7 @@ model ApiSchema {
   schemaJson  Json
   description String?             @db.Text
   service     ApiService          @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  document    ApiDocument         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document    ApiDocument         @relation(fields: [documentId, serviceId], references: [id, serviceId], onDelete: Cascade)
   properties  ApiSchemaProperty[]
 
   @@unique([documentId, name])
@@ -133,11 +135,11 @@ model ApiSchemaProperty {
 }
 
 enum SourceType {
-  url
-  file
+  URL  @map("url")
+  FILE @map("file")
 }
 
 enum SpecVersion {
-  openapi3
-  swagger2
+  OPENAPI3 @map("openapi3")
+  SWAGGER2 @map("swagger2")
 }
