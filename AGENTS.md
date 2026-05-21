@@ -29,3 +29,6 @@ The authoritative product design is in:
 - Prisma
 - stdio MCP transport for the MVP
 
+## Implementation Plan
+
+- [Swagger MCP MVP](docs/superpowers/plans/2026-05-21-swagger-mcp-mvp.md)
