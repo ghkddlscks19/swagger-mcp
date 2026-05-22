@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SourceType } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadSwaggerFromFile, loadSwaggerFromUrl } from "../../src/importer/loadSwagger.js";
 import { AppError } from "../../src/shared/errors.js";
@@ -26,7 +27,7 @@ describe("loadSwaggerFromFile", () => {
     await expect(loadSwaggerFromFile(file)).resolves.toMatchObject({
       spec: { openapi: "3.0.0", info: { title: "JSON API" } },
       sourceLocation: file,
-      sourceType: "file",
+      sourceType: SourceType.FILE,
     });
   });
 
@@ -40,7 +41,7 @@ describe("loadSwaggerFromFile", () => {
     expect(loaded).toMatchObject({
       spec: { openapi: "3.0.0", info: { title: "YAML API" } },
       sourceLocation: file,
-      sourceType: "file",
+      sourceType: SourceType.FILE,
     });
   });
 
@@ -65,7 +66,7 @@ describe("loadSwaggerFromUrl", () => {
     await expect(loadSwaggerFromUrl("https://example.com/swagger.json")).resolves.toMatchObject({
       spec: { swagger: "2.0", info: { title: "URL API" } },
       sourceLocation: "https://example.com/swagger.json",
-      sourceType: "url",
+      sourceType: SourceType.URL,
     });
     expect(fetchMock).toHaveBeenCalledWith("https://example.com/swagger.json");
   });

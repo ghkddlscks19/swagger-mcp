@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
+import { SourceType } from "@prisma/client";
 import YAML from "yaml";
 import { AppError } from "../shared/errors.js";
 
 export interface LoadedSwagger {
   spec: unknown;
-  sourceType: "url" | "file";
+  sourceType: SourceType;
   sourceLocation: string;
 }
 
@@ -13,7 +14,7 @@ export async function loadSwaggerFromFile(filePath: string): Promise<LoadedSwagg
 
   return {
     spec: parseDocument(content, filePath),
-    sourceType: "file",
+    sourceType: SourceType.FILE,
     sourceLocation: filePath,
   };
 }
@@ -45,7 +46,7 @@ export async function loadSwaggerFromUrl(url: string): Promise<LoadedSwagger> {
 
   return {
     spec: parseDocument(content, url),
-    sourceType: "url",
+    sourceType: SourceType.URL,
     sourceLocation: url,
   };
 }
