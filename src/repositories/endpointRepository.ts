@@ -4,6 +4,47 @@ import type { NormalizedEndpoint } from "../parser/types.js";
 
 type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
 
+export async function listServiceEndpoints(
+  prisma: PrismaExecutor,
+  input: { service: string; tag?: string; method?: string },
+) {
+  const tag = input.tag?.trim();
+
+  return prisma.apiEndpoint.findMany({
+    where: {
+      service: { name: input.service },
+      method: input.method?.toUpperCase(),
+      tags: tag ? { array_contains: tag } : undefined,
+    },
+    include: {
+      service: true,
+    },
+    orderBy: [{ path: "asc" }, { method: "asc" }],
+  });
+}
+
+export async function getEndpointDetail(
+  prisma: PrismaExecutor,
+  input: { endpointId?: string; service?: string; method?: string; path?: string },
+) {
+  return prisma.apiEndpoint.findFirst({
+    where: input.endpointId
+      ? { id: input.endpointId }
+      : {
+          service: { name: input.service },
+          method: input.method?.toUpperCase(),
+          path: input.path,
+        },
+    include: {
+      service: true,
+      document: true,
+      parameters: true,
+      requestBodies: true,
+      responses: true,
+    },
+  });
+}
+
 export async function replaceServiceEndpoints(
   prisma: PrismaExecutor,
   input: { serviceId: string; documentId: string; endpoints: NormalizedEndpoint[] },

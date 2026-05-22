@@ -3,6 +3,32 @@ import type { NormalizedSchema } from "../parser/types.js";
 
 type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
 
+export async function findSchemas(
+  prisma: PrismaExecutor,
+  input: { query: string; service?: string; limit?: number },
+) {
+  const query = input.query.trim();
+  if (!query) return [];
+
+  return prisma.apiSchema.findMany({
+    where: {
+      service: input.service ? { name: input.service } : undefined,
+      OR: [
+        { name: { contains: query } },
+        { description: { contains: query } },
+        { properties: { some: { name: { contains: query } } } },
+      ],
+    },
+    include: {
+      service: true,
+      document: true,
+      properties: true,
+    },
+    take: input.limit ?? 10,
+    orderBy: { name: "asc" },
+  });
+}
+
 export async function replaceServiceSchemas(
   prisma: PrismaExecutor,
   input: { serviceId: string; documentId: string; schemas: NormalizedSchema[] },
