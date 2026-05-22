@@ -33,7 +33,15 @@ export async function loadSwaggerFromUrl(url: string): Promise<LoadedSwagger> {
     throw new AppError(`Failed to fetch Swagger URL ${url}: ${response.status} ${response.statusText}`);
   }
 
-  const content = await response.text();
+  let content: string;
+
+  try {
+    content = await response.text();
+  } catch (error) {
+    throw new AppError(`Failed to read Swagger URL response ${url}`, {
+      cause: error,
+    });
+  }
 
   return {
     spec: parseDocument(content, url),

@@ -14,12 +14,16 @@ function stableStringify(value: unknown): string {
   }
 
   if (Array.isArray(value)) {
-    return `array:[${value.map(stableStringify).join(",")}]`;
+    const values = Array.from({ length: value.length }, (_, index) =>
+      stableStringify(index in value ? value[index] : undefined),
+    );
+
+    return `array:[${values.join(",")}]`;
   }
 
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-      a.localeCompare(b),
+      a < b ? -1 : a > b ? 1 : 0,
     );
 
     return `object:{${entries

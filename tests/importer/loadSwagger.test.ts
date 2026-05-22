@@ -91,6 +91,21 @@ describe("loadSwaggerFromUrl", () => {
     );
   });
 
+  it("includes the URL when reading the response body fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockRejectedValue(new Error("body unavailable")),
+      }),
+    );
+
+    await expect(loadSwaggerFromUrl("https://example.com/body-error.json")).rejects.toThrow(AppError);
+    await expect(loadSwaggerFromUrl("https://example.com/body-error.json")).rejects.toThrow(
+      "Failed to read Swagger URL response https://example.com/body-error.json",
+    );
+  });
+
   it("includes the URL when parsing fails", async () => {
     vi.stubGlobal(
       "fetch",
