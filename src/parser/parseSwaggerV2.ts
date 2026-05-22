@@ -23,6 +23,8 @@ export function parseSwaggerV2(spec: any): NormalizedDocument {
       const allParameters = [...pathParameters, ...operationParameters];
       const bodyParameters = allParameters.filter((parameter) => parameter.in === "body");
       const nonBodyParameters = allParameters.filter((parameter) => parameter.in !== "body");
+      const requestContentTypes = normalizeMediaTypes(operation.consumes ?? spec.consumes);
+      const responseContentTypes = normalizeMediaTypes(operation.produces ?? spec.produces);
 
       endpoints.push({
         method: method.toUpperCase(),
@@ -34,8 +36,10 @@ export function parseSwaggerV2(spec: any): NormalizedDocument {
         deprecated: Boolean(operation.deprecated),
         securitySummary: summarizeSecurity(operation.security ?? spec.security),
         parameters: nonBodyParameters.map(normalizeParameter),
-        requestBodies: bodyParameters.map(normalizeBodyParameter),
-        responses: normalizeResponses(operation.responses),
+        requestBodies: bodyParameters.flatMap((parameter) =>
+          normalizeBodyParameter(parameter, requestContentTypes),
+        ),
+        responses: normalizeResponses(operation.responses, responseContentTypes),
       });
     }
   }
@@ -60,24 +64,30 @@ function normalizeParameter(parameter: any): NormalizedParameter {
   };
 }
 
-function normalizeBodyParameter(parameter: any): NormalizedRequestBody {
-  return {
+function normalizeBodyParameter(parameter: any, contentTypes: string[]): NormalizedRequestBody[] {
+  return contentTypes.map((contentType) => ({
     required: Boolean(parameter.required),
-    contentType: "application/json",
+    contentType,
     schemaName: extractSchemaName(parameter.schema),
     schemaJson: parameter.schema,
     description: parameter.description,
-  };
+  }));
 }
 
-function normalizeResponses(responses: any): NormalizedResponse[] {
-  return Object.entries<any>(responses ?? {}).map(([statusCode, response]) => ({
-    statusCode,
-    description: response.description,
-    contentType: response.schema ? "application/json" : undefined,
-    schemaName: extractSchemaName(response.schema),
-    schemaJson: response.schema,
-  }));
+function normalizeResponses(responses: any, contentTypes: string[]): NormalizedResponse[] {
+  return Object.entries<any>(responses ?? {}).flatMap(([statusCode, response]) => {
+    if (!response.schema) {
+      return [{ statusCode, description: response.description }];
+    }
+
+    return contentTypes.map((contentType) => ({
+      statusCode,
+      description: response.description,
+      contentType,
+      schemaName: extractSchemaName(response.schema),
+      schemaJson: response.schema,
+    }));
+  });
 }
 
 function normalizeSchemas(schemas: Record<string, any>): NormalizedSchema[] {
@@ -109,4 +119,12 @@ function extractSchemaName(schema: any): string | undefined {
 function summarizeSecurity(security: any): string | undefined {
   if (!Array.isArray(security) || security.length === 0) return undefined;
   return JSON.stringify(security);
+}
+
+function normalizeMediaTypes(mediaTypes: any): string[] {
+  if (!Array.isArray(mediaTypes) || mediaTypes.length === 0) {
+    return ["application/json"];
+  }
+
+  return mediaTypes;
 }
