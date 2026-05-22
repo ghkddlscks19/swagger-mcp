@@ -2,6 +2,12 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 
 type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
 
+export async function findServiceByName(prisma: PrismaExecutor, name: string) {
+  return prisma.apiService.findUnique({
+    where: { name },
+  });
+}
+
 export async function upsertService(
   prisma: PrismaExecutor,
   input: { name: string; displayName: string; description?: string },

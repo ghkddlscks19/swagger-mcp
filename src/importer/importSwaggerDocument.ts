@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { SpecVersion } from "@prisma/client";
 import type { SourceType } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
@@ -5,7 +6,7 @@ import { normalizeDocument } from "../parser/normalizeDocument.js";
 import { createDocument, findLatestDocumentForSource } from "../repositories/documentRepository.js";
 import { replaceServiceEndpoints } from "../repositories/endpointRepository.js";
 import { replaceServiceSchemas } from "../repositories/schemaRepository.js";
-import { upsertService } from "../repositories/serviceRepository.js";
+import { findServiceByName, upsertService } from "../repositories/serviceRepository.js";
 import { hashJson } from "../shared/hash.js";
 
 export interface ImportSwaggerDocumentInput {
@@ -27,31 +28,35 @@ export async function importSwaggerDocument(
   input: ImportSwaggerDocumentInput,
 ): Promise<ImportSwaggerDocumentResult> {
   const normalized = normalizeDocument(input.spec);
-  const serviceName = input.serviceName ?? slugify(normalized.title);
+  const serviceName = input.serviceName ?? createServiceName(normalized.title);
   const contentHash = hashJson(input.spec);
 
   return prisma.$transaction(async (tx) => {
+    const existingService = await findServiceByName(tx, serviceName);
+
+    if (existingService) {
+      const latest = await findLatestDocumentForSource(tx, {
+        serviceId: existingService.id,
+        sourceType: input.sourceType,
+        sourceLocation: input.sourceLocation,
+      });
+
+      if (latest?.contentHash === contentHash) {
+        return {
+          status: "unchanged",
+          serviceName,
+          endpointCount: normalized.endpoints.length,
+          schemaCount: normalized.schemas.length,
+          contentHash,
+        };
+      }
+    }
+
     const service = await upsertService(tx, {
       name: serviceName,
       displayName: normalized.title,
       description: normalized.description,
     });
-
-    const latest = await findLatestDocumentForSource(tx, {
-      serviceId: service.id,
-      sourceType: input.sourceType,
-      sourceLocation: input.sourceLocation,
-    });
-
-    if (latest?.contentHash === contentHash) {
-      return {
-        status: "unchanged",
-        serviceName,
-        endpointCount: normalized.endpoints.length,
-        schemaCount: normalized.schemas.length,
-        contentHash,
-      };
-    }
 
     const document = await createDocument(tx, {
       serviceId: service.id,
@@ -86,6 +91,10 @@ export async function importSwaggerDocument(
   });
 }
 
+function createServiceName(title: string): string {
+  return `${slugify(title)}-${hashTitle(title)}`;
+}
+
 function slugify(value: string): string {
   const slug = value
     .trim()
@@ -94,6 +103,10 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, "");
 
   return slug || "api";
+}
+
+function hashTitle(title: string): string {
+  return createHash("sha256").update(title).digest("hex").slice(0, 8);
 }
 
 function toPrismaSpecVersion(specVersion: string): SpecVersion {
