@@ -1,6 +1,6 @@
 # Swagger MCP Implementation Status
 
-Date: 2026-05-22
+Date: 2026-05-27
 Timezone: Asia/Seoul
 
 ## Current Workspace
@@ -8,20 +8,14 @@ Timezone: Asia/Seoul
 - Main repo: `/Users/hwang-inchan/project/swagger-mcp`
 - Active implementation worktree: `/Users/hwang-inchan/project/swagger-mcp/.worktrees/swagger-mcp-mvp`
 - Active branch: `feat/swagger-mcp-mvp`
-- Main branch has `.worktrees` ignored.
-- Worktree was clean when this status file was created.
+- Worktree is clean as of this update.
 
-## Active Skills and Workflow
+## Active Workflow
 
 - Current execution mode: `superpowers:subagent-driven-development`
-- Work is being executed task-by-task from:
-  - `docs/superpowers/plans/2026-05-21-swagger-mcp-mvp.md`
-  - split task files under `docs/superpowers/plans/swagger-mcp-mvp/`
-- Per task workflow:
-  - implementer subagent
-  - spec compliance review
-  - code quality review
-  - fix/re-review loops until approved
+- Plan index: `docs/superpowers/plans/2026-05-21-swagger-mcp-mvp.md`
+- Split task files: `docs/superpowers/plans/swagger-mcp-mvp/`
+- Per task flow: implementer subagent, spec compliance review, code quality review, fix/re-review loops until approved.
 
 ## Product Decisions to Preserve
 
@@ -47,7 +41,7 @@ Key commits:
 - `dcad144 chore: align typescript build output`
 - `ad25ceb chore: add shebangs to bin stubs`
 
-Important notes:
+Notes:
 
 - `npm test` is allowed to pass with no tests via `passWithNoTests: true`.
 - Build and typecheck configs are split.
@@ -63,21 +57,14 @@ Key commits:
 - `c57c313 feat: add prisma api context schema`
 - `1a34bd8 fix: harden prisma api context schema`
 
-Important notes:
+Notes:
 
-- No migration was created because no local MySQL database or `.env` was configured.
-- `prisma generate` and `prisma validate` passed with a dummy MySQL `DATABASE_URL`.
-- `ApiEndpoint.path` is `@db.Text`.
-- `ApiEndpoint.pathHash` is `@db.Char(64)`.
+- No migration has been generated because no local MySQL `DATABASE_URL` was configured during Task 2.
+- `ApiEndpoint.path` is `@db.Text` and has `pathHash @db.Char(64)`.
 - Endpoint uniqueness uses `[documentId, method, pathHash]`.
 - `ApiDocument` has `@@unique([id, serviceId])`.
 - `ApiEndpoint.document` and `ApiSchema.document` enforce `[documentId, serviceId] -> [id, serviceId]`.
-- Prisma enums use uppercase members with DB mappings:
-  - `SourceType.URL @map("url")`
-  - `SourceType.FILE @map("file")`
-  - `SpecVersion.OPENAPI3 @map("openapi3")`
-  - `SpecVersion.SWAGGER2 @map("swagger2")`
-- Task 6 plan was updated so future persistence computes `pathHash` and maps normalized spec versions to uppercase Prisma enums.
+- Prisma enums use uppercase members with DB mappings.
 
 ### Task 3: Parser Types, Fixtures, and OpenAPI 3 Parser
 
@@ -87,11 +74,10 @@ Key commit:
 
 - `ff9073f feat: parse openapi3 documents`
 
-Important notes:
+Notes:
 
 - Parser stays pure: no filesystem, network, DB, Prisma, or MCP imports.
-- JSON fixture imports required `resolveJsonModule`.
-- OpenAPI 3 parser covers endpoints, parameters, request bodies, responses, schemas, required properties, and `$ref` schema name extraction for MVP.
+- OpenAPI 3 parser covers endpoints, parameters, request bodies, responses, schemas, required properties, and MVP `$ref` schema name extraction.
 
 ### Task 4: Swagger 2 Parser and Spec Detection
 
@@ -102,43 +88,105 @@ Key commits:
 - `bb999f3 feat: parse swagger2 documents`
 - `eefd525 fix: respect swagger2 media types`
 
-Important notes:
+Notes:
 
 - `normalizeDocument` dispatches OpenAPI 3 and Swagger 2 and rejects unsupported documents.
-- Swagger 2 parser handles body parameters as request bodies.
-- Swagger 2 parser now respects `consumes` and `produces`, including operation-level overrides.
-- Schema-less responses remain single responses without `contentType`.
-
-## Current Task
+- Swagger 2 parser respects `consumes` and `produces`, including operation-level overrides.
 
 ### Task 5: Swagger Loader and Hashing
 
-Status: implementation and quality-fix commits exist; final re-review still needed.
+Status: complete and reviewed.
 
 Key commits:
 
 - `fbeec43 feat: load and hash swagger documents`
 - `21eb84e fix: harden loader hash edge cases`
 
-Known review history:
+Notes:
 
-- Spec review approved Task 5 before the quality fix.
-- Quality review requested:
-  - replace locale-dependent `localeCompare` key ordering in `hashJson`
-  - handle sparse arrays deterministically
-  - wrap `response.text()` failures with URL-aware `AppError`
-- Fix commit `21eb84e` was created after that review.
+- `hashJson` uses deterministic key ordering, not locale ordering.
+- Sparse arrays hash deterministically.
+- `loadSwaggerFromUrl` wraps fetch and `response.text()` failures with source-aware `AppError`.
 
-Next required action:
+### Task 6: Repository Persistence for Imports
 
-- Run final Task 5 spec re-review and code quality re-review against latest commit `21eb84e`.
-- If approved, mark Task 5 complete and proceed to Task 6.
+Status: complete and reviewed.
+
+Key commits:
+
+- `5a3d4bc feat: persist imported api context`
+- `0ad4e86 fix: harden import persistence behavior`
+
+Notes:
+
+- Unchanged imports return before service update/document creation/normalized row replacement.
+- Generated service names append an 8-char title hash; explicit `serviceName` remains untouched.
+- Changed import tests cover document history preservation and latest normalized context replacement, but DB-backed tests skip without `DATABASE_URL`.
+
+### Task 7: CLI Import Command
+
+Status: complete and reviewed.
+
+Key commits:
+
+- `ae6f1a8 feat: add swagger import cli`
+- `fefcbc7 fix: disconnect prisma after cli runs`
+
+Notes:
+
+- CLI validates exactly one of `--url` or `--file`.
+- Loader now returns Prisma `SourceType` enum values.
+- CLI disconnects Prisma in `finally` after success or failure.
+
+### Task 8: Repository Read APIs and Search
+
+Status: complete and reviewed.
+
+Key commits:
+
+- `5f8a84f feat: add api context search`
+- `babf38f fix: harden read query inputs`
+
+Notes:
+
+- Implemented `listServices`, `listServiceEndpoints`, `getEndpointDetail`, `findSchemas`, and `searchApis`.
+- `getEndpointDetail` guards against incomplete lookup tuples.
+- `searchApis` and `findSchemas` clamp `limit` to `1..100` before Prisma `take`.
+- Search remains DB-backed and RAG-free.
+- DB-backed search tests skip without `DATABASE_URL`; non-DB guard/limit tests run.
+
+## Extra Infrastructure
+
+- `0376d8e chore: add mysql docker compose`
+- Added `docker-compose.yml` with MySQL 8.4 on host port `3307`.
+- `.env.example` now uses `mysql://swagger_mcp:swagger_mcp@localhost:3307/swagger_mcp`.
+- Container has not necessarily been started yet.
+
+## Current Task
+
+### Task 9: Read-Only MCP Tools
+
+Status: next task to implement.
+
+Task file:
+
+- `docs/superpowers/plans/swagger-mcp-mvp/09-read-only-mcp-tools.md`
+
+Implementation focus:
+
+- Implement read-only MCP tool handlers:
+  - `list_services`
+  - `list_service_endpoints`
+  - `search_apis`
+  - `get_api_endpoint`
+  - `find_schema`
+  - `suggest_api_flow`
+- Implement stdio MCP server registration in `src/mcp/server.ts`.
+- MCP tools must not import Swagger, mutate DB, fetch external URLs, run migrations, or add write capabilities.
+- Tests can use mocked Prisma/repository behavior where practical; DB-backed tests should gate clearly when `DATABASE_URL` is absent.
 
 ## Remaining Tasks
 
-- Task 6: Repository Persistence for Imports
-- Task 7: CLI Import Command
-- Task 8: Repository Read APIs and Search
 - Task 9: Read-Only MCP Tools
 - Task 10: End-to-End Verification and Documentation
 - Final self-review
@@ -147,7 +195,7 @@ Next required action:
 
 ## Verification Pattern
 
-Use these commands after relevant implementation steps:
+Run after relevant implementation steps:
 
 ```bash
 npm run typecheck
@@ -162,12 +210,17 @@ npm run prisma:generate
 env DATABASE_URL=mysql://user:password@localhost:3306/swagger_mcp npx prisma validate
 ```
 
-Database integration tests and migrations require an actual MySQL `DATABASE_URL`. If no local MySQL is configured, record the skip reason instead of fabricating migrations.
+For Docker MySQL local validation:
+
+```bash
+docker compose up -d mysql
+cp .env.example .env
+npm run prisma:migrate -- --name init
+npm test -- tests/importer/importSwaggerDocument.test.ts tests/search/apiSearch.test.ts
+```
 
 ## Open Risks
 
-- No local MySQL database is currently configured in the worktree.
 - Prisma migrations have not been generated yet.
-- Future repository/importer tests may need either a real MySQL test database or a clear skip strategy.
-- Task 6 must honor the hardened schema by computing `pathHash` for every endpoint insert.
-- MCP tools must remain read-only.
+- DB-backed tests currently skip unless `DATABASE_URL` is configured.
+- Task 9 must remain read-only and must not expose import/delete/refresh/migration tools.
