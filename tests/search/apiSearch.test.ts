@@ -1,5 +1,5 @@
 import { PrismaClient, SourceType } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../fixtures/openapi3-basic.json" with { type: "json" };
 import { importSwaggerDocument } from "../../src/importer/importSwaggerDocument.js";
 import { searchApis } from "../../src/search/apiSearch.js";
@@ -56,5 +56,20 @@ describeIfDatabaseUrl("searchApis", () => {
 
   it("does not return every endpoint for a blank query", async () => {
     await expect(searchApis(prisma, { query: "  ", service: "user" })).resolves.toEqual([]);
+  });
+});
+
+describe("searchApis input handling", () => {
+  it.each([
+    { limit: 0, take: 1 },
+    { limit: -5, take: 1 },
+    { limit: 101, take: 100 },
+  ])("normalizes limit $limit to $take", async ({ limit, take }) => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const prismaMock = { apiEndpoint: { findMany } };
+
+    await searchApis(prismaMock as any, { query: "user", limit });
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ take }));
   });
 });

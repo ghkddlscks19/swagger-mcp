@@ -11,6 +11,7 @@ export interface SearchApisInput {
 export async function searchApis(prisma: PrismaExecutor, input: SearchApisInput) {
   const query = input.query.trim();
   if (!query) return [];
+  const limit = Math.min(Math.max(input.limit ?? 10, 1), 100);
 
   const endpoints = await prisma.apiEndpoint.findMany({
     where: {
@@ -30,7 +31,7 @@ export async function searchApis(prisma: PrismaExecutor, input: SearchApisInput)
       requestBodies: true,
       responses: true,
     },
-    take: input.limit ?? 10,
+    take: limit,
     orderBy: [{ path: "asc" }, { method: "asc" }],
   });
 

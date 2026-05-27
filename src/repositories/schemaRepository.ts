@@ -9,6 +9,7 @@ export async function findSchemas(
 ) {
   const query = input.query.trim();
   if (!query) return [];
+  const limit = Math.min(Math.max(input.limit ?? 10, 1), 100);
 
   return prisma.apiSchema.findMany({
     where: {
@@ -24,7 +25,7 @@ export async function findSchemas(
       document: true,
       properties: true,
     },
-    take: input.limit ?? 10,
+    take: limit,
     orderBy: { name: "asc" },
   });
 }
