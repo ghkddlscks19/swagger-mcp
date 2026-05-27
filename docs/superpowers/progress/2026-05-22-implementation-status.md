@@ -8,7 +8,7 @@ Timezone: Asia/Seoul
 - Main repo: `/Users/hwang-inchan/project/swagger-mcp`
 - Active implementation worktree: `/Users/hwang-inchan/project/swagger-mcp/.worktrees/swagger-mcp-mvp`
 - Active branch: `feat/swagger-mcp-mvp`
-- Worktree is clean as of this update.
+- Worktree contains Task 9 implementation changes as of this update.
 
 ## Active Workflow
 
@@ -166,7 +166,7 @@ Notes:
 
 ### Task 9: Read-Only MCP Tools
 
-Status: next task to implement.
+Status: complete.
 
 Task file:
 
@@ -185,9 +185,20 @@ Implementation focus:
 - MCP tools must not import Swagger, mutate DB, fetch external URLs, run migrations, or add write capabilities.
 - Tests can use mocked Prisma/repository behavior where practical; DB-backed tests should gate clearly when `DATABASE_URL` is absent.
 
+Key changes:
+
+- Added stdio MCP server registration using `@modelcontextprotocol/sdk` high-level `McpServer`.
+- Added read-only tool handlers for services, endpoints, search, endpoint detail, schemas, and candidate flow suggestions.
+- Added mocked Prisma MCP tool tests that do not require a running database.
+
+Verification:
+
+- `npm run typecheck`
+- `npm test`
+- `npm run build`
+
 ## Remaining Tasks
 
-- Task 9: Read-Only MCP Tools
 - Task 10: End-to-End Verification and Documentation
 - Final self-review
 - Final whole-implementation code review
