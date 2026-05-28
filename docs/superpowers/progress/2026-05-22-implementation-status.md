@@ -1,6 +1,6 @@
 # Swagger MCP Implementation Status
 
-Date: 2026-05-27
+Date: 2026-05-28
 Timezone: Asia/Seoul
 
 ## Current Workspace
@@ -8,7 +8,7 @@ Timezone: Asia/Seoul
 - Main repo: `/Users/hwang-inchan/project/swagger-mcp`
 - Active implementation worktree: `/Users/hwang-inchan/project/swagger-mcp/.worktrees/swagger-mcp-mvp`
 - Active branch: `feat/swagger-mcp-mvp`
-- Worktree contains Task 9 implementation changes as of this update.
+- Task 10 is complete as of this update.
 
 ## Active Workflow
 
@@ -164,6 +164,27 @@ Notes:
 
 ## Current Task
 
+### Task 10: End-to-End Verification and Documentation
+
+Status: complete.
+
+Task file:
+
+- `docs/superpowers/plans/swagger-mcp-mvp/10-end-to-end-verification-and-documentation.md`
+
+Key changes:
+
+- Added `README.md` with MVP scope, setup, import, MCP server, and verification instructions.
+- Updated `AGENTS.md` implementation plan link wording.
+- Verified full DB-backed test suite with Docker MySQL on `localhost:3307`.
+
+Verification:
+
+- `npm run typecheck`
+- `env DATABASE_URL=mysql://swagger_mcp:swagger_mcp@localhost:3307/swagger_mcp npm test`
+- `npm run build`
+- `env DATABASE_URL=mysql://swagger_mcp:swagger_mcp@localhost:3307/swagger_mcp npm run dev:cli -- import --service task10-smoke --file tests/fixtures/openapi3-basic.json`
+
 ### Task 9: Read-Only MCP Tools
 
 Status: complete.
@@ -171,19 +192,6 @@ Status: complete.
 Task file:
 
 - `docs/superpowers/plans/swagger-mcp-mvp/09-read-only-mcp-tools.md`
-
-Implementation focus:
-
-- Implement read-only MCP tool handlers:
-  - `list_services`
-  - `list_service_endpoints`
-  - `search_apis`
-  - `get_api_endpoint`
-  - `find_schema`
-  - `suggest_api_flow`
-- Implement stdio MCP server registration in `src/mcp/server.ts`.
-- MCP tools must not import Swagger, mutate DB, fetch external URLs, run migrations, or add write capabilities.
-- Tests can use mocked Prisma/repository behavior where practical; DB-backed tests should gate clearly when `DATABASE_URL` is absent.
 
 Key changes:
 
@@ -199,7 +207,6 @@ Verification:
 
 ## Remaining Tasks
 
-- Task 10: End-to-End Verification and Documentation
 - Final self-review
 - Final whole-implementation code review
 - Then use `superpowers:finishing-a-development-branch`
@@ -232,6 +239,5 @@ npm test -- tests/importer/importSwaggerDocument.test.ts tests/search/apiSearch.
 
 ## Open Risks
 
-- Prisma migrations have not been generated yet.
-- DB-backed tests currently skip unless `DATABASE_URL` is configured.
-- Task 9 must remain read-only and must not expose import/delete/refresh/migration tools.
+- Prisma migrations have not been generated as committed files yet.
+- DB-backed tests require `DATABASE_URL`; without it, DB-backed tests intentionally skip.
