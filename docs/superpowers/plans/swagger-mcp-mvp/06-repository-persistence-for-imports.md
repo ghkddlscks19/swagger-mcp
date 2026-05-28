@@ -15,7 +15,7 @@ Parent plan: [Swagger MCP MVP](../2026-05-21-swagger-mcp-mvp.md)
 Create `tests/importer/importSwaggerDocument.test.ts`:
 
 ```ts
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, SourceType } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import fixture from "../fixtures/openapi3-basic.json";
 import { importSwaggerDocument } from "../../src/importer/importSwaggerDocument";
@@ -37,7 +37,7 @@ describe("importSwaggerDocument", () => {
   it("stores raw and normalized API context", async () => {
     const result = await importSwaggerDocument({
       spec: fixture,
-      sourceType: "file",
+      sourceType: SourceType.FILE,
       sourceLocation: "tests/fixtures/openapi3-basic.json",
       serviceName: "user",
     });
@@ -55,14 +55,14 @@ describe("importSwaggerDocument", () => {
   it("skips unchanged imports for the same service and source", async () => {
     await importSwaggerDocument({
       spec: fixture,
-      sourceType: "file",
+      sourceType: SourceType.FILE,
       sourceLocation: "tests/fixtures/openapi3-basic.json",
       serviceName: "user",
     });
 
     const result = await importSwaggerDocument({
       spec: fixture,
-      sourceType: "file",
+      sourceType: SourceType.FILE,
       sourceLocation: "tests/fixtures/openapi3-basic.json",
       serviceName: "user",
     });
@@ -138,6 +138,7 @@ export async function createDocument(
 Create `src/repositories/endpointRepository.ts`:
 
 ```ts
+import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import type { NormalizedEndpoint } from "../parser/types.js";
 
@@ -154,6 +155,7 @@ export async function replaceServiceEndpoints(
         documentId: input.documentId,
         method: endpoint.method,
         path: endpoint.path,
+        pathHash: hashPath(endpoint.path),
         operationId: endpoint.operationId ?? null,
         summary: endpoint.summary ?? null,
         description: endpoint.description ?? null,
@@ -190,6 +192,10 @@ export async function replaceServiceEndpoints(
       },
     });
   }
+}
+
+function hashPath(path: string): string {
+  return createHash("sha256").update(path).digest("hex");
 }
 ```
 
@@ -233,7 +239,8 @@ export async function replaceServiceSchemas(
 Create `src/importer/importSwaggerDocument.ts`:
 
 ```ts
-import type { SourceType, SpecVersion } from "@prisma/client";
+import { SpecVersion } from "@prisma/client";
+import type { SourceType } from "@prisma/client";
 import { prisma } from "../db/prisma.js";
 import { normalizeDocument } from "../parser/normalizeDocument.js";
 import { createDocument, findLatestDocumentForSource } from "../repositories/documentRepository.js";
@@ -288,7 +295,7 @@ export async function importSwaggerDocument(input: ImportSwaggerDocumentInput): 
       serviceId: service.id,
       sourceType: input.sourceType,
       sourceLocation: input.sourceLocation,
-      specVersion: normalized.specVersion as SpecVersion,
+      specVersion: toPrismaSpecVersion(normalized.specVersion),
       title: normalized.title,
       version: normalized.version,
       rawSpecJson: input.spec,
@@ -322,6 +329,12 @@ function slugify(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
+function toPrismaSpecVersion(specVersion: string): SpecVersion {
+  if (specVersion === "openapi3") return SpecVersion.OPENAPI3;
+  if (specVersion === "swagger2") return SpecVersion.SWAGGER2;
+  throw new Error(`Unsupported spec version: ${specVersion}`);
 }
 ```
 

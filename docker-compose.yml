@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: swagger-mcp-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: swagger_mcp
+      MYSQL_USER: swagger_mcp
+      MYSQL_PASSWORD: swagger_mcp
+    ports:
+      - "3307:3306"
+    volumes:
+      - swagger_mcp_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uswagger_mcp -pswagger_mcp --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  swagger_mcp_mysql:

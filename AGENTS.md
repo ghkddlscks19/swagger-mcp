@@ -31,4 +31,4 @@ The authoritative product design is in:
 
 ## Implementation Plan
 
-- [Swagger MCP MVP](docs/superpowers/plans/2026-05-21-swagger-mcp-mvp.md)
+- MVP implementation plan: [Swagger MCP MVP](docs/superpowers/plans/2026-05-21-swagger-mcp-mvp.md)
